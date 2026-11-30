@@ -19,8 +19,8 @@
     "prepare": "yarn run build",
     "example": "cd example && yarn run dev",
     "test:ci": "jest --coverage",
-    "ci:test": "yarn lint && yarn test:ci",
-    "ci:build": "yarn build && cd example && yarn build"
+    "ci:test": "yarn lint && yarn typecheck && yarn test:ci",
+    "ci:build": "yarn build && cd example && yarn install --frozen-lockfile && yarn build"
   },
   "keywords": [
     "react",
