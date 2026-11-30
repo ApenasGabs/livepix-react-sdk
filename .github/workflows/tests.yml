@@ -16,10 +16,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node-version }}
           cache: "yarn"
@@ -34,15 +34,17 @@ jobs:
         run: yarn typecheck
 
       - name: Run tests
-        run: yarn test
+        run: yarn test:ci
         env:
           LIVEPIX_CLIENT_ID: ${{ secrets.LIVEPIX_CLIENT_ID }}
           LIVEPIX_CLIENT_SECRET: ${{ secrets.LIVEPIX_CLIENT_SECRET }}
 
       - name: Upload test coverage
-        if: matrix.node-version == 20
-        uses: codecov/codecov-action@v4
+        if: matrix.node-version == 20 && env.CODECOV_TOKEN != ''
+        env:
+          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+        uses: codecov/codecov-action@v6
         with:
-          token: ${{ secrets.CODECOV_TOKEN }} # Opcional, se usar codecov.io
+          token: ${{ secrets.CODECOV_TOKEN }}
           directory: ./coverage/
           fail_ci_if_error: false
