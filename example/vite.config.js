@@ -81,6 +81,16 @@ const readJsonBody = (req) =>
     });
   });
 
+const setCorsHeaders = (req, res) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+  }
+};
+
 const sendJson = (res, status, body) => {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
@@ -155,6 +165,14 @@ const livePixDevBff = (env) => {
         const pathname = rawUrl.split("?")[0];
         if (!pathname.startsWith(BFF_PREFIX)) {
           return next();
+        }
+
+        setCorsHeaders(req, res);
+
+        if (req.method === "OPTIONS") {
+          res.statusCode = 204;
+          res.end();
+          return;
         }
 
         if (req.method === "GET" && pathname === `${BFF_PREFIX}/health`) {

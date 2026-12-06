@@ -436,5 +436,57 @@ describe("apiClient", () => {
       );
       warnSpy.mockRestore();
     });
+
+    it("throws clear CORS/BFF error when getAccessToken fails with network error in browser runtime", async () => {
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+      (globalThis as GlobalWithRuntime).__LIVEPIX_RUNTIME__ = "browser";
+
+      const networkError = Object.assign(new Error("Network Error"), {
+        isAxiosError: true,
+        code: "ERR_NETWORK",
+      });
+      mockedAxios.post.mockRejectedValueOnce(networkError);
+
+      const client = createApiClient(mockConfig);
+      await expect(client.getAccessToken()).rejects.toThrow(
+        /CORS \(Access-Control-Allow-Origin\).*https:\/\/oauth\.livepix\.gg\/oauth2\/token/i
+      );
+
+      warnSpy.mockRestore();
+    });
+
+    it("throws clear CORS/BFF error when API request fails with network error in browser runtime", async () => {
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+      (globalThis as GlobalWithRuntime).__LIVEPIX_RUNTIME__ = "browser";
+
+      mockedAxios.post.mockResolvedValueOnce({
+        data: { access_token: "token_browser", expires_in: 3600 },
+      });
+      const networkError = Object.assign(new Error("Network Error"), {
+        isAxiosError: true,
+        code: "ERR_NETWORK",
+      });
+      mockedAxios.get.mockRejectedValueOnce(networkError);
+
+      const client = createApiClient(mockConfig);
+      await expect(client.get("/v2/account")).rejects.toThrow(
+        /CORS \(Access-Control-Allow-Origin\).*https:\/\/api\.livepix\.gg/i
+      );
+
+      warnSpy.mockRestore();
+    });
+
+    it("rethrows original network error in server runtime without browser CORS wrapper", async () => {
+      (globalThis as GlobalWithRuntime).__LIVEPIX_RUNTIME__ = "server";
+
+      const networkError = Object.assign(new Error("Network Error"), {
+        isAxiosError: true,
+        code: "ERR_NETWORK",
+      });
+      mockedAxios.post.mockRejectedValueOnce(networkError);
+
+      const client = createApiClient(mockConfig);
+      await expect(client.getAccessToken()).rejects.toBe(networkError);
+    });
   });
 });

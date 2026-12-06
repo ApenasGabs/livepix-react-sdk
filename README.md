@@ -266,6 +266,7 @@ yarn example
 2. **`[LivePix Security Warning] Uso de clientSecret detectado no navegador`** — remova o segredo do frontend e mova a chamada para o BFF.
 3. **`Credenciais da API não configuradas para uso Server-Side`** — defina `LIVEPIX_CLIENT_ID` e `LIVEPIX_CLIENT_SECRET` no ambiente do servidor.
 4. **`URL de redirecionamento não retornada pelo servidor`** — o BFF deve responder `{ redirectUrl }` ou `{ data: { redirectUrl } }`.
+5. **`No 'Access-Control-Allow-Origin' header is present on the requested resource` (erro de CORS)** — os endpoints oficiais da LivePix (`oauth.livepix.gg` e `api.livepix.gg`) não permitem chamadas diretas do navegador por segurança (`client_credentials`). Execute `createLivePix()` apenas no servidor (Node.js / BFF) e aponte `<LivePixButton paymentEndpoint="/api/livepix/payments" />` ou `useLivePix({ paymentEndpoint })` no React. Se o seu BFF estiver em outro domínio/porta, habilite `Access-Control-Allow-Origin` e preflight `OPTIONS` no servidor BFF.
 
 ## Desenvolvimento
 

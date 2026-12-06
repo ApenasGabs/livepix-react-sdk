@@ -41,14 +41,16 @@ export const CONFIG = {
   // URLs de serviço
   api: {
     baseUrl: () => {
+      const customUrl =
+        getEnv("VITE_LIVEPIX_API_URL") || getEnv("LIVEPIX_API_URL");
+      if (customUrl) {
+        return customUrl;
+      }
       // Em ambiente de desenvolvimento local, usar o proxy configurado no Vite
       if (isLocalDevelopment()) {
         return "/api";
       }
-      return getEnv(
-        "VITE_LIVEPIX_API_URL",
-        getEnv("LIVEPIX_API_URL", "https://api.livepix.gg")
-      );
+      return "https://api.livepix.gg";
     },
   },
 

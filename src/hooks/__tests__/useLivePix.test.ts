@@ -294,5 +294,35 @@ describe("useLivePix & Dual Runtime Security", () => {
         /Configuração do LivePix ausente no cliente/i
       );
     });
+
+    it("throws clear CORS/network error when cross-origin BFF fails without HTTP response", async () => {
+      const networkError = Object.assign(new Error("Network Error"), {
+        isAxiosError: true,
+        code: "ERR_NETWORK",
+      });
+      mockedAxios.post.mockRejectedValueOnce(networkError);
+
+      const { result } = renderHook(() =>
+        useLivePix({ paymentEndpoint: "https://api.example.com/bff/payments" })
+      );
+
+      await expect(result.current.createPayment(1500)).rejects.toThrow(
+        /CORS \(Access-Control-Allow-Origin\).*https:\/\/api\.example\.com\/bff\/payments/i
+      );
+    });
+
+    it("preserves HTTP error when BFF returns an error response", async () => {
+      const httpError = Object.assign(new Error("Request failed with status code 502"), {
+        isAxiosError: true,
+        response: { status: 502, data: { error: "Bad Gateway" } },
+      });
+      mockedAxios.post.mockRejectedValueOnce(httpError);
+
+      const { result } = renderHook(() =>
+        useLivePix({ paymentEndpoint: "/api/livepix/payments" })
+      );
+
+      await expect(result.current.createPayment(1500)).rejects.toBe(httpError);
+    });
   });
 });

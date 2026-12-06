@@ -9,6 +9,7 @@ import {
   UseLivePixReturn,
 } from "../types";
 import { warnBrowserSecretExposure } from "../utils/env";
+import { createErrorWithCause, isNetworkOrCorsError } from "../utils/network";
 import {
   assertSafeRedirectUrl,
   buildPublicDonationUrl,
@@ -66,11 +67,23 @@ const useLivePix = (config?: Partial<UseLivePixConfig>): UseLivePixReturn => {
           config?.redirectUrl ||
           CONFIG.payment.defaultRedirectUrl();
 
-        const response = await axios.post(bffEndpoint, {
-          amount,
-          currency,
-          redirectUrl: targetRedirectUrl,
-        });
+        let response;
+        try {
+          response = await axios.post(bffEndpoint, {
+            amount,
+            currency,
+            redirectUrl: targetRedirectUrl,
+          });
+        } catch (err: unknown) {
+          if (isNetworkOrCorsError(err)) {
+            throw createErrorWithCause(
+              `Falha de rede ou CORS (Access-Control-Allow-Origin) ao chamar o endpoint BFF (${bffEndpoint}). ` +
+                "Verifique se o servidor BFF está acessível e configurado com cabeçalhos CORS para a origem da aplicação.",
+              err
+            );
+          }
+          throw err;
+        }
 
         const payload = unwrapResponse<PaymentData>(response);
         if (!payload?.redirectUrl) {
