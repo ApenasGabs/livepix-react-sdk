@@ -2,6 +2,7 @@ import axios from "axios";
 import { CONFIG } from "../config";
 import { OAuthTokenResponse } from "../types";
 import { isBrowserRuntime, warnBrowserSecretExposure } from "../utils/env";
+import { createErrorWithCause, isNetworkOrCorsError } from "../utils/network";
 
 export type RequestFn<T> = (token: string) => Promise<T>;
 
@@ -34,6 +35,15 @@ export const unwrapResponse = <T>(response: { data: unknown }): T => {
     return (body as { data: T }).data;
   }
   return body as T;
+};
+
+const toBrowserCorsError = (error: unknown, targetUrl: string): Error => {
+  return createErrorWithCause(
+    `Requisição bloqueada por CORS (Access-Control-Allow-Origin) ou erro de rede ao acessar ${targetUrl}. ` +
+      "A API LivePix v2 (oauth.livepix.gg / api.livepix.gg) não permite chamadas diretas do navegador: " +
+      "execute createLivePix/createApiClient no servidor (Node.js / BFF) e use useLivePix/LivePixButton com paymentEndpoint ou proxyUrl no React.",
+    error
+  );
 };
 
 /**
@@ -76,11 +86,19 @@ export const createApiClient = (config: ApiClientConfig): ApiClient => {
       params.append("scope", scope);
     }
 
-    const response = await axios.post<OAuthTokenResponse>(tokenUrl, params, {
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-    });
+    let response;
+    try {
+      response = await axios.post<OAuthTokenResponse>(tokenUrl, params, {
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+      });
+    } catch (error: unknown) {
+      if (isBrowserRuntime() && isNetworkOrCorsError(error)) {
+        throw toBrowserCorsError(error, tokenUrl);
+      }
+      throw error;
+    }
 
     const body = response.data;
     const payload =
@@ -110,6 +128,9 @@ export const createApiClient = (config: ApiClientConfig): ApiClient => {
     try {
       return await requestFn(token);
     } catch (error: unknown) {
+      if (isBrowserRuntime() && isNetworkOrCorsError(error)) {
+        throw toBrowserCorsError(error, baseUrl);
+      }
       const is401 =
         error !== null &&
         typeof error === "object" &&
